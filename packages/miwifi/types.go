@@ -112,23 +112,25 @@ type APIResponse struct {
 
 // InitInfo is returned by /cgi-bin/luci/api/xqsystem/init_info without auth.
 type InitInfo struct {
-	Code          int        `json:"code"`
-	Hardware      string     `json:"hardware"`
-	Model         string     `json:"model"`
-	ROMVersion    string     `json:"romversion"`
-	RouterName    string     `json:"routername"`
-	DisplayName   string     `json:"displayName"`
-	ID            string     `json:"id"`
-	RouterID      string     `json:"routerId"`
-	CountryCode   string     `json:"countrycode"`
-	Language      string     `json:"language"`
-	IsSupportMesh FlexInt    `json:"isSupportMesh"`
-	SecAcc        FlexInt    `json:"secAcc"`
-	Inited        FlexInt    `json:"inited"`
-	Bound         FlexInt    `json:"bound"`
-	IsRedmi       FlexInt    `json:"isRedmi"`
-	Connect       FlexInt    `json:"connect"`
-	Extra         FlexString `json:"-"`
+	Code          int     `json:"code"`
+	Hardware      string  `json:"hardware"`
+	Model         string  `json:"model"`
+	ROMVersion    string  `json:"romversion"`
+	RouterName    string  `json:"routername"`
+	DisplayName   string  `json:"displayName"`
+	ID            string  `json:"id"`
+	RouterID      string  `json:"routerId"`
+	CountryCode   string  `json:"countrycode"`
+	Language      string  `json:"language"`
+	IsSupportMesh FlexInt `json:"isSupportMesh"`
+	SecAcc        FlexInt `json:"secAcc"`
+	Inited        FlexInt `json:"inited"`
+	Bound         FlexInt `json:"bound"`
+	IsRedmi       FlexInt `json:"isRedmi"`
+	Connect       FlexInt `json:"connect"`
+	// NewEncryptMode is 1 when the login page must hash the password with SHA256 instead of SHA1. Routers that predate the field return null.
+	NewEncryptMode FlexInt    `json:"newEncryptMode"`
+	Extra          FlexString `json:"-"`
 }
 
 // LoginResponse is returned by /cgi-bin/luci/api/xqsystem/login.
@@ -141,8 +143,8 @@ type LoginResponse struct {
 
 // SystemStatus is returned by /api/misystem/status.
 type SystemStatus struct {
-	Code        int `json:"code"`
-	Temperature int `json:"temperature"`
+	Code        int       `json:"code"`
+	Temperature int       `json:"temperature"`
 	UpTime      FlexFloat `json:"upTime"`
 	Hardware    struct {
 		MAC      string `json:"mac"`
@@ -395,9 +397,9 @@ type PortForwardRule struct {
 
 // TopoGraph is returned by /api/misystem/topo_graph.
 type TopoGraph struct {
-	Code  int       `json:"code"`
-	Show  int       `json:"show"`
-	Graph TopoNode  `json:"graph"`
+	Code  int      `json:"code"`
+	Show  int      `json:"show"`
+	Graph TopoNode `json:"graph"`
 }
 
 // TopoNode represents the main router or a Mesh leaf node.

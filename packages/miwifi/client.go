@@ -29,10 +29,10 @@ var (
 	// ErrAuthRequired indicates the current stok is missing or expired.
 	ErrAuthRequired = errors.New("authentication required or token expired")
 
-	reLoginKey      = regexp.MustCompile(`key:\s*['"]([a-fA-F0-9]+)['"]`)
-	reDeviceID      = regexp.MustCompile(`var\s+deviceId\s*=\s*['"]([^'"]+)['"]`)
-	reNewEncrypt    = regexp.MustCompile(`newEncryptMode\s*=\s*['"]?1['"]?`)
-	reCryptoSHA256  = regexp.MustCompile(`CryptoJS\.SHA256`)
+	reLoginKey = regexp.MustCompile(`key:\s*['"]([a-fA-F0-9]+)['"]`)
+	reDeviceID = regexp.MustCompile(`var\s+deviceId\s*=\s*['"]([^'"]+)['"]`)
+	// Only the page's declaration counts. The same page also contains `newEncryptMode = 1;` inside the init_info callback, which runs only when init_info says so; matching it made the RD03 Mesh node hash with SHA256 while it expects SHA1, so every login there failed with 401.
+	reNewEncryptDecl = regexp.MustCompile(`var\s+newEncryptMode\s*=\s*['"]?1\b`)
 )
 
 // APIError is returned when the router responds with a non-zero code.
@@ -115,7 +115,9 @@ func (c *Client) FetchLoginParams(ctx context.Context) LoginParams {
 	if m := reDeviceID.FindStringSubmatch(html); len(m) == 2 && m[1] != "" {
 		params.DeviceID = m[1]
 	}
-	if reNewEncrypt.MatchString(html) && reCryptoSHA256.MatchString(html) {
+	// Same rule as the web UI: start from the declared mode, then raise it to SHA256 when init_info reports newEncryptMode == 1. init_info never lowers it.
+	params.NewEncryptMode = reNewEncryptDecl.MatchString(html)
+	if info, err := c.InitInfo(ctx); err == nil && info.NewEncryptMode == 1 {
 		params.NewEncryptMode = true
 	}
 	return params

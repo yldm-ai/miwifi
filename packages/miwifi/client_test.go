@@ -187,3 +187,50 @@ func TestMeshScanAddAndStatusRequests(t *testing.T) {
 		t.Fatalf("MeshAddStatus = %v, %v", st, err)
 	}
 }
+
+// The login page decides the hash at runtime the way the router web UI does: it declares newEncryptMode, then raises it to 1 only when init_info reports newEncryptMode == 1. The RD03 Mesh node ships a page whose init_info callback contains the literal `newEncryptMode = 1;` while init_info itself reports 0, so the hash must stay SHA1 there.
+func TestFetchLoginParamsEncryptMode(t *testing.T) {
+	const rd03Page = `<script>var newEncryptMode = ''
+var Encrypt = { key: 'a2ffa5c9be07488bbb04a3a47d3c5f6a', nonceCreat: function () { var deviceId = 'aa:bb:cc:dd:ee:ff'; } };
+CryptoJS.SHA256; CryptoJS.SHA1;
+$.get('/cgi-bin/luci/api/xqsystem/init_info', function (rsp) { if(rsp.newEncryptMode == 1){ newEncryptMode = 1; } })</script>`
+	cases := []struct {
+		name     string
+		page     string
+		initInfo string
+		want     bool
+	}{
+		{"init_info 0 overrides callback literal", rd03Page, `{"code":0,"newEncryptMode":0}`, false},
+		{"init_info 1 raises mode", rd03Page, `{"code":0,"newEncryptMode":1}`, true},
+		{"init_info without field keeps declaration", strings.Replace(rd03Page, "var newEncryptMode = ''", "var newEncryptMode = '1'", 1), `{"code":0,"newEncryptMode":null}`, true},
+		{"init_info unavailable keeps declaration", strings.Replace(rd03Page, "var newEncryptMode = ''", "var newEncryptMode = 1", 1), ``, true},
+		{"init_info unavailable, declaration empty", rd03Page, ``, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/cgi-bin/luci/web":
+					w.Write([]byte(tc.page))
+				case "/cgi-bin/luci/api/xqsystem/init_info":
+					if tc.initInfo == "" {
+						http.NotFound(w, r)
+						return
+					}
+					w.Write([]byte(tc.initInfo))
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer srv.Close()
+
+			params := NewClient(srv.URL, "").FetchLoginParams(context.Background())
+			if params.NewEncryptMode != tc.want {
+				t.Errorf("NewEncryptMode = %v, want %v", params.NewEncryptMode, tc.want)
+			}
+			if params.Key != "a2ffa5c9be07488bbb04a3a47d3c5f6a" || params.DeviceID != "aa:bb:cc:dd:ee:ff" {
+				t.Errorf("params = %+v", params)
+			}
+		})
+	}
+}

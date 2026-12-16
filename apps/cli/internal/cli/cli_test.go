@@ -88,11 +88,16 @@ func TestMeshRebootLogsInToTheNodeItself(t *testing.T) {
 	node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/cgi-bin/luci/web":
-			w.Write([]byte(`<script>var deviceId = 'aa:bb:cc:dd:ee:ff'; key: 'a2ffa5c9be07488bbb04a3a47d3c5f6a'; newEncryptMode = 1; CryptoJS.SHA256</script>`))
+			// The RD03 page as shipped: the declaration says SHA1, and the init_info callback carries a `newEncryptMode = 1;` literal that only runs when init_info asks for SHA256. It does not here.
+			w.Write([]byte(`<script>var newEncryptMode = ''
+var deviceId = 'aa:bb:cc:dd:ee:ff'; key: 'a2ffa5c9be07488bbb04a3a47d3c5f6a'; CryptoJS.SHA256; CryptoJS.SHA1;
+$.get('/cgi-bin/luci/api/xqsystem/init_info', function (rsp) { if(rsp.newEncryptMode == 1){ newEncryptMode = 1; } })</script>`))
+		case "/cgi-bin/luci/api/xqsystem/init_info":
+			w.Write([]byte(`{"code":0,"newEncryptMode":0,"hardware":"RD03"}`))
 		case "/cgi-bin/luci/api/xqsystem/login":
 			nodeLogins++
 			r.ParseForm()
-			want := miwifi.HashPassword("node-pass", miwifi.DefaultPublicKey, r.FormValue("nonce"), true)
+			want := miwifi.HashPassword("node-pass", miwifi.DefaultPublicKey, r.FormValue("nonce"), false)
 			if r.FormValue("password") != want {
 				w.Write([]byte(`{"code":401,"msg":"not auth"}`))
 				return
