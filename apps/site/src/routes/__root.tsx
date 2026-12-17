@@ -7,7 +7,7 @@ import { NetworkBackground } from "../components/NetworkBackground";
 import "../styles.css";
 
 const BASE = import.meta.env.BASE_URL;
-const SITE_URL = "https://yldm-tech.github.io/miwifi/";
+const SITE_URL = "https://yldm-ai.github.io/miwifi/";
 
 const NAV_ITEMS = [
   { to: "/", label: "概览" },

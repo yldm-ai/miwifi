@@ -6,7 +6,7 @@
 
 <p align="center">
   A Go monorepo for managing Xiaomi MiWiFi routers via their LuCI JSON API.<br/>
-  <a href="https://yldm-tech.github.io/miwifi/">Website &amp; Command Builder</a>
+  <a href="https://yldm-ai.github.io/miwifi/">Website &amp; Command Builder</a>
 </p>
 
 ## Layout
